@@ -69,7 +69,15 @@ class MailHandlerController < ActionController::Base
 
   def check_credential
     User.current = nil
-    unless Setting.mail_handler_api_enabled? && secure_compare(params[:key].to_s, Setting.mail_handler_api_key.to_s)
+    unless Setting.mail_handler_api_enabled?
+      render :plain => 'Access denied. Incoming emails WS is disabled or key is invalid.', :status => :forbidden
+      return
+    end
+
+    if secure_compare(params[:key].to_s, Setting.mail_handler_api_key.to_s)
+    elsif (user = User.find_by_api_key(params[:key].to_s))
+      User.current = user
+    else
       render :plain => 'Access denied. Incoming emails WS is disabled or key is invalid.', :status => :forbidden
     end
   end
